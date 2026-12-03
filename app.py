@@ -2,7 +2,7 @@ from pathlib import Path
 import html
 import pandas as pd
 import streamlit as st
-from geo_pipeline import joined, prepare, ROOT
+from geo_pipeline import joined, prepare, ROOT, data_file, province_path, validate_repository
 from visuals import fmt, top_regions, market_map, klassen_chart, COLORS
 
 st.set_page_config(page_title='Beyond Invisible Trade | Bojonegoro',page_icon='◈',layout='wide',initial_sidebar_state='collapsed')
@@ -15,12 +15,17 @@ st.markdown('''<style>
 def esc(x):return html.escape(str(x))
 @st.cache_data
 def load():
-    k=pd.read_csv(DATA/'klassen_sold_num.csv');k['kuadran']=k.kuadran.fillna('NA')
-    a=pd.read_csv(DATA/'top25_domestik.csv');b=pd.read_csv(DATA/'top25_internasional.csv').rename(columns={'product_type_id':'product_type'})
+    k=pd.read_csv(data_file('klassen_sold_num.csv'));k['kuadran']=k.kuadran.fillna('NA')
+    a=pd.read_csv(data_file('top25_domestik.csv'));b=pd.read_csv(data_file('top25_internasional.csv')).rename(columns={'product_type_id':'product_type'})
     return k,a,b
 @st.cache_data(show_spinner=False)
 def geo(mode):return joined(mode,False)
 
+missing = validate_repository()
+if missing:
+    st.error('Berkas proyek belum lengkap. Periksa struktur folder GitHub berikut:')
+    st.code('\n'.join(missing), language='text')
+    st.stop()
 k,a,b=load()
 st.markdown('''<div class="hero"><div class="eyebrow">Policy Geo-Dashboard &nbsp; / &nbsp; Kabupaten Bojonegoro</div><h1>Beyond Invisible Trade</h1><p>Democratizing Global Market Access for Local MSMEs through E-Commerce, Big Data, and Artificial Intelligence as a Strategy for Economic Growth in Bojonegoro : A Policy Geo-Dashboard Approach</p></div>''',unsafe_allow_html=True)
 st.caption('Eksplorasi minat pencarian, penjualan e-commerce, dan strategi pengembangan akses pasar UMKM · Google Trends 1 Jan–3 Des 2026 · data produk dari berkas penelitian.')
@@ -32,7 +37,7 @@ with left:
     with st.container(border=True):
         st.markdown('<div class="section-num">01 / MARKET ATLAS</div>',unsafe_allow_html=True);st.subheader('Pemetaan potensi pasar')
         mode=st.radio('Cakupan peta',['Nasional','Internasional'],horizontal=True,key='map_mode',label_visibility='collapsed')
-        if mode=='Nasional' and not (DATA/'geo/indonesia_adm1.geojson').exists():
+        if mode=='Nasional' and not province_path().exists():
             if st.button('Muat batas provinsi otomatis',key='download_geo',help='Membutuhkan internet. Jika gagal, peta titik tetap tersedia.'):
                 from geo_pipeline import fetch_id
                 try:
@@ -102,7 +107,7 @@ with st.container(border=True):
     with t1:
         cols=['product_type','kuadran','tipologi','share_dom','share_int','sold_total_dom','sold_total_int','actual_sum_dom','estimated_sum_dom','actual_sum_int','estimated_sum_int','coverage_dom','coverage_int','price_ratio','strategi','alasan']
         st.dataframe(k[cols],hide_index=True,use_container_width=True,column_config={'share_dom':st.column_config.NumberColumn('Pangsa D (%)',format='%.3f'),'share_int':st.column_config.NumberColumn('Pangsa I (%)',format='%.3f'),'coverage_dom':st.column_config.NumberColumn(format='percent'),'coverage_int':st.column_config.NumberColumn(format='percent')})
-        st.download_button('Unduh CSV Klassen asli',(DATA/'klassen_sold_num.csv').read_bytes(),'klassen_sold_num.csv','text/csv')
+        st.download_button('Unduh CSV Klassen asli',(data_file('klassen_sold_num.csv')).read_bytes(),'klassen_sold_num.csv','text/csv')
     with t2:
         st.markdown('**Domestik — Bojonegoro**');st.dataframe(a,hide_index=True,use_container_width=True)
         st.markdown('**Internasional — Jawa Timur**');st.dataframe(b,hide_index=True,use_container_width=True)
