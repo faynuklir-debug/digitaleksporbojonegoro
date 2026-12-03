@@ -1,0 +1,13 @@
+region,score,key,lon,lat,join_status
+Indonesia,100,IDN,113.0,-2.5,polygon
+South Korea,1,KOR,127.8,36.4,polygon
+Malaysia,1,MYS,101.69,3.14,polygon
+Singapore,1,SGP,103.82,1.35,titik referensi
+United States,1,USA,-98.5,39.5,polygon
+Brazil,0,BRA,-51.9,-14.2,polygon
+Canada,0,CAN,-106.3,56.1,polygon
+France,0,FRA,2.21,46.6,polygon
+United Kingdom,0,GBR,-3.44,55.38,polygon
+India,0,IND,78.96,20.59,polygon
+Japan,0,JPN,138.25,36.2,polygon
+Mexico,0,MEX,-102.5,23.6,polygon

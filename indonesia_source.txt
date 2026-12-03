@@ -1,0 +1,2 @@
+https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json
+https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json

@@ -1,0 +1,35 @@
+region,score,key,lon,lat,join_status
+East Java,100,Jawa Timur,112.75,-7.25,polygon
+Central Java,8,Jawa Tengah,110.42,-6.97,polygon
+Special Region of Yogyakarta,6,DI Yogyakarta,110.37,-7.8,polygon
+Central Kalimantan,4,Kalimantan Tengah,113.92,-2.21,polygon
+North Kalimantan,4,Kalimantan Utara,117.37,2.85,titik referensi
+Banten,3,Banten,106.15,-6.12,titik referensi
+Special Capital Region of Jakarta,3,DKI Jakarta,106.85,-6.21,polygon
+East Kalimantan,3,Kalimantan Timur,117.15,-0.5,polygon
+Bali,2,Bali,115.22,-8.65,polygon
+West Java,2,Jawa Barat,107.61,-6.92,polygon
+South Kalimantan,2,Kalimantan Selatan,114.59,-3.32,polygon
+North Maluku,2,Maluku Utara,127.57,0.73,polygon
+Papua,2,Papua,140.71,-2.53,titik referensi
+West Papua,2,Papua Barat,134.08,-0.86,polygon
+West Sulawesi,2,Sulawesi Barat,118.89,-2.68,titik referensi
+Aceh,1,Aceh,95.32,5.55,titik referensi
+Bangka Belitung Islands,1,Kepulauan Bangka Belitung,106.11,-2.13,polygon
+Bengkulu,1,Bengkulu,102.27,-3.8,polygon
+Gorontalo,1,Gorontalo,123.06,0.54,polygon
+Jambi,1,Jambi,103.61,-1.6,polygon
+West Kalimantan,1,Kalimantan Barat,109.34,-0.03,polygon
+Riau Islands,1,Kepulauan Riau,104.45,0.92,titik referensi
+Lampung,1,Lampung,105.27,-5.43,polygon
+Maluku,1,Maluku,128.18,-3.7,polygon
+West Nusa Tenggara,1,Nusa Tenggara Barat,116.1,-8.58,titik referensi
+East Nusa Tenggara,1,Nusa Tenggara Timur,123.61,-10.17,polygon
+Riau,1,Riau,101.45,0.51,polygon
+North Sulawesi,1,Sulawesi Utara,124.84,1.49,polygon
+West Sumatra,1,Sumatera Barat,100.36,-0.95,polygon
+South East Sulawesi,1,Sulawesi Tenggara,122.52,-3.99,polygon
+South Sulawesi,1,Sulawesi Selatan,119.42,-5.14,polygon
+South Sumatra,1,Sumatera Selatan,104.75,-2.99,polygon
+Central Sulawesi,1,Sulawesi Tengah,119.87,-0.9,polygon
+North Sumatra,1,Sumatera Utara,98.67,3.59,polygon

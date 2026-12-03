@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pasar UMKM E-Commerce Bojonegoro — Prototipe Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #FAF7F2;
+      --bg-card: #FFFFFF;
+      --border-soft: #EAE4DA;
+      --text-main: #2F3632;
+      --text-muted: #767E78;
+      --sage: #8FA893;
+      --sage-dark: #6E8872;
+      --sage-light: #E8F0E9;
+      --peach: #F4C7A1;
+      --rose: #D99B9B;
+      --sky: #9BB5C9;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+    }
+
+    .soft-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      box-shadow: 0 6px 24px rgba(80, 74, 62, 0.045);
+    }
+
+    .segmented-wrap {
+      background: #ECE7DF;
+      border-radius: 9999px;
+      padding: 4px;
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .segmented-btn {
+      border-radius: 9999px;
+      padding: 8px 22px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
+
+    .segmented-btn:hover {
+      color: var(--text-main);
+    }
+
+    .segmented-btn.active {
+      background: var(--sage);
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(110, 136, 114, 0.28);
+    }
+
+    .map-container {
+      background: linear-gradient(180deg, #F6FAF7 0%, #F2F7F5 100%);
+      border: 1px solid #E4ECE7;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .region-path {
+      stroke: #FFFFFF;
+      stroke-width: 0.75px;
+      transition: opacity 0.18s ease, stroke-width 0.18s ease, filter 0.18s ease;
+      cursor: pointer;
+    }
+
+    .region-path:hover {
+      opacity: 0.88;
+      stroke: #5E6B62;
+      stroke-width: 1.2px;
+    }
+
+    .flow-arrow {
+      fill: none;
+      stroke-linecap: round;
+      stroke-dasharray: 6 4;
+      animation: dashFlow 22s linear infinite;
+    }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -220;
+      }
+    }
+
+    .origin-pulse {
+      animation: pulseRing 2.4s ease-out infinite;
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.65; }
+      75% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .skeleton-line {
+      background: linear-gradient(90deg, #EAE6DF 25%, #F2EFEA 50%, #EAE6DF 75%);
+      background-size: 200% 100%;
+      border-radius: 999px;
+    }
+
+    .product-row {
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .product-row:hover {
+      background-color: #F9F7F3;
+    }
+
+    .product-row.selected {
+      background-color: #F1F6F2;
+      outline: 1px solid #C8DACB;
+    }
+
+    #mapTooltip {
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-[#E8F0E9] border border-[#D4E2D6] flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-[#6E8872]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#2F3632]">Pasar UMKM E-Commerce Bojonegoro</h1>
+            <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#F5E6D8] text-[#9A6B45] border border-[#EBD4BF]">
+              Prototipe Desain
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-[#767E78] mt-0.5">Eksplorasi pemetaan pasar potensial dan intensitas ulasan produk</p>
+        </div>
+      </div>
+
+      <!-- Search filter -->
+      <div class="relative w-full sm:w-64">
+        <svg class="w-4 h-4 text-[#8E9690] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 5.65 5.65a7.5 7.5 0 0 0 11 11Z" />
+        </svg>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Cari produk placeholder..."
+          class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-[#EAE4DA] rounded-full text-[#2F3632] placeholder-[#9AA19B] focus:outline-none focus:ring-2 focus:ring-[#8FA893]/40 focus:border-[#8FA893]"
+        />
+      </div>
+    </header>
+
+    <!-- Main 2-Column Layout -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- KOLOM 1: Pemetaan Pasar -->
+      <section class="lg:col-span-7 flex flex-col gap-3">
+        <!-- Menu Kolom 1 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="segmented-wrap" role="tablist" aria-label="Menu Peta Pasar">
+            <button id="mapTabNasional" class="segmented-btn active" role="tab" aria-selected="true">Nasional</button>
+            <button id="mapTabInternasional" class="segmented-btn" role="tab" aria-selected="false">Internasional</button>
+          </div>
+          <span id="mapModeBadge" class="text-xs font-medium text-[#6E8872] bg-[#E8F0E9] px-3 py-1 rounded-full">
+            3 Provinsi Tertinggi
+          </span>
+        </div>
+
+        <!-- Card Peta -->
+        <div class="soft-card p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-semibold text-[#2F3632]">Pemetaan Potensi Pasar</h2>
+              <p id="mapSubtitle" class="text-xs text-[#767E78]">Panah melengkung dari Bojonegoro menuju 3 provinsi pasar tertinggi</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-[#767E78]">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#6E8872] inline-block"></span>
+                Asal: Bojonegoro
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#D99B9B] inline-block"></span>
+                Top 3 Tujuan
+              </span>
+            </div>
+          </div>
+
+          <div class="map-container w-full aspect-[16/10] min-h-[280px]" id="mapWrapper">
+            <svg id="marketMapSvg" class="w-full h-full block"></svg>
+
+            <!-- Loading State -->
+            <div id="mapLoading" class="absolute inset-0 flex flex-col items-center justify-center bg-[#F6FAF7]/90 text-xs text-[#767E78] gap-2">
+              <div class="w-6 h-6 border-2 border-[#8FA893] border-t-transparent rounded-full animate-spin"></div>
+              <span>Memuat peta vektor...</span>
+            </div>
+
+            <!-- Tooltip -->
+            <div id="mapTooltip" class="hidden absolute z-10 px-3 py-1.5 rounded-xl bg-white/95 border border-[#EAE4DA] shadow-md text-xs text-[#2F3632]">
+              <div id="tooltipTitle" class="font-semibold"></div>
+              <div id="tooltipSub" class="text-[11px] text-[#767E78]"></div>
+            </div>
+          </div>
+
+          <!-- Legend Top 3 Destinations -->
+          <div id="top3Legend" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3.5"></div>
+        </div>
+      </section>
+
+      <!-- KOLOM 2: 7 Intensitas Produk & Strategi -->
+      <section class="lg:col-span-5 flex flex-col gap-3">
+        <!-- Menu Kolom 2 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="segmented-wrap" role="tablist" aria-label="Menu Produk dan Strategi">
+            <button id="prodTabNasional" class="segmented-btn active" role="tab" aria-selected="true">Nasional</button>
+            <button id="prodTabInternasional" class="segmented-btn" role="tab" aria-selected="false">Internasional</button>
+          </div>
+          <span id="prodModeBadge" class="text-xs font-medium text-[#767E78] bg-[#EFECE6] px-3 py-1 rounded-full">
+            Mode: Nasional
+          </span>
+        </div>
+
+        <!-- Card 7 Intensitas Produk -->
+        <div class="soft-card p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <h2 class="text-base sm:text-lg font-semibold text-[#2F3632]">7 Intensitas Produk Tertinggi Reviewnya</h2>
+          </div>
+
+          <div id="productList" class="flex flex-col gap-2"></div>
+
+          <div id="productFeedback" class="mt-3 text-xs text-[#6E8872] bg-[#F1F6F2] border border-[#DCE8DE] rounded-xl px-3 py-2 hidden"></div>
+        </div>
+
+        <!-- Card Strategi (Placeholder Desain - Tidak Diisi) -->
+        <div class="soft-card p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base sm:text-lg font-semibold text-[#2F3632]">Strategi</h2>
+            <span class="text-[11px] font-medium text-[#9AA19B] bg-[#F5F2EC] px-2.5 py-0.5 rounded-full">Placeholder</span>
+          </div>
+
+          <!-- Wireframe skeleton lines (intentionally unfilled) -->
+          <div class="flex flex-col gap-2.5 py-1" aria-label="Area strategi belum diisi">
+            <div class="skeleton-line h-3 w-2/5"></div>
+            <div class="skeleton-line h-2.5 w-full"></div>
+            <div class="skeleton-line h-2.5 w-11/12"></div>
+            <div class="skeleton-line h-2.5 w-4/5"></div>
+
+            <div class="grid grid-cols-2 gap-3 mt-2 pt-2 border-t border-dashed border-[#E6E0D6]">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-[#EFECE6] shrink-0"></div>
+                <div class="flex-1 flex flex-col gap-1.5">
+                  <div class="skeleton-line h-2.5 w-4/5"></div>
+                  <div class="skeleton-line h-2 w-3/5"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-[#EFECE6] shrink-0"></div>
+                <div class="flex-1 flex flex-col gap-1.5">
+                  <div class="skeleton-line h-2.5 w-4/5"></div>
+                  <div class="skeleton-line h-2 w-2/3"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // Soft pastel palette for choropleth regions
+    const PASTEL_PALETTE = [
+      '#CBE3D3', '#F6D7C4', '#F2E5B8', '#D5CEE5',
+      '#C6DCE8', '#E8C9C9', '#D8E5CA', '#E9D9C8',
+      '#CFE5DF', '#F3D4DC', '#DCE0EC', '#E7E9C8'
+    ];
+
+    // Verified coordinates [longitude, latitude]
+    const BOJONEGORO = { name: 'Bojonegoro', coords: [111.8869, -7.1525] };
+
+    const MAP_CONFIG = {
+      nasional: {
+        badge: '3 Provinsi Tertinggi',
+        subtitle: 'Panah melengkung dari Bojonegoro menuju 3 provinsi pasar tertinggi',
+        top3: [
+          { rank: 1, name: 'DKI Jakarta', coords: [106.84513, -6.21462], color: '#D99B9B', curveOffset: -36 },
+          { rank: 2, name: 'Sumatera Utara', coords: [98.66667, 3.58333], color: '#8FA893', curveOffset: -48 },
+          { rank: 3, name: 'Sulawesi Selatan', coords: [119.4221, -5.14], color: '#9BB5C9', curveOffset: -40 }
+        ]
+      },
+      internasional: {
+        badge: '3 Negara Tertinggi',
+        subtitle: 'Panah melengkung dari Bojonegoro menuju 3 negara pasar tertinggi',
+        top3: [
+          { rank: 1, name: 'Singapura', coords: [104.0, 1.0], color: '#D99B9B', curveOffset: -34 },
+          { rank: 2, name: 'Malaysia', coords: [101.68653, 3.1412], color: '#8FA893', curveOffset: -52 },
+          { rank: 3, name: 'Jepang', coords: [140.0, 36.0], color: '#9BB5C9', curveOffset: -44 }
+        ]
+      }
+    };
+
+    const PRODUCT_DATA = {
+      nasional: [
+        { id: 'n1', name: 'Produk 01 (Placeholder)', pct: 92, color: '#8FA893' },
+        { id: 'n2', name: 'Produk 02 (Placeholder)', pct: 78, color: '#F4C7A1' },
+        { id: 'n3', name: 'Produk 03 (Placeholder)', pct: 68, color: '#D99B9B' },
+        { id: 'n4', name: 'Produk 04 (Placeholder)', pct: 56, color: '#E3B69D' },
+        { id: 'n5', name: 'Produk 05 (Placeholder)', pct: 44, color: '#9BB5C9' },
+        { id: 'n6', name: 'Produk 06 (Placeholder)', pct: 31, color: '#C3B8D5' },
+        { id: 'n7', name: 'Produk 07 (Placeholder)', pct: 19, color: '#A5C6D6' }
+      ],
+      internasional: [
+        { id: 'i1', name: 'Produk Ekspor 01 (Placeholder)', pct: 89, color: '#8FA893' },
+        { id: 'i2', name: 'Produk Ekspor 02 (Placeholder)', pct: 76, color: '#F4C7A1' },
+        { id: 'i3', name: 'Produk Ekspor 03 (Placeholder)', pct: 64, color: '#D99B9B' },
+        { id: 'i4', name: 'Produk Ekspor 04 (Placeholder)', pct: 52, color: '#E3B69D' },
+        { id: 'i5', name: 'Produk Ekspor 05 (Placeholder)', pct: 41, color: '#9BB5C9' },
+        { id: 'i6', name: 'Produk Ekspor 06 (Placeholder)', pct: 29, color: '#C3B8D5' },
+        { id: 'i7', name: 'Produk Ekspor 07 (Placeholder)', pct: 17, color: '#A5C6D6' }
+      ]
+    };
+
+    const state = {
+      mapMode: 'nasional',
+      prodMode: 'nasional',
+      selectedProductId: null,
+      searchQuery: '',
+      indoGeo: null,
+      worldGeo: null
+    };
+
+    // DOM elements
+    const mapTabNasional = document.getElementById('mapTabNasional');
+    const mapTabInternasional = document.getElementById('mapTabInternasional');
+    const prodTabNasional = document.getElementById('prodTabNasional');
+    const prodTabInternasional = document.getElementById('prodTabInternasional');
+    const mapModeBadge = document.getElementById('mapModeBadge');
+    const mapSubtitle = document.getElementById('mapSubtitle');
+    const prodModeBadge = document.getElementById('prodModeBadge');
+    const productListEl = document.getElementById('productList');
+    const productFeedbackEl = document.getElementById('productFeedback');
+    const top3LegendEl = document.getElementById('top3Legend');
+    const mapLoadingEl = document.getElementById('mapLoading');
+    const mapTooltip = document.getElementById('mapTooltip');
+    const tooltipTitle = document.getElementById('tooltipTitle');
+    const tooltipSub = document.getElementById('tooltipSub');
+    const searchInput = document.getElementById('searchInput');
+
+    function hashString(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = (h * 31 + str.charCodeAt(i)) >>> 0;
+      }
+      return h;
+    }
+
+    function showTooltip(event, title, subtitle) {
+      const wrapper = document.getElementById('mapWrapper');
+      const rect = wrapper.getBoundingClientRect();
+      tooltipTitle.textContent = title;
+      tooltipSub.textContent = subtitle || '';
+      mapTooltip.classList.remove('hidden');
+
+      const x = Math.min(Math.max(event.clientX - rect.left + 12, 8), rect.width - 170);
+      const y = Math.min(Math.max(event.clientY - rect.top - 36, 8), rect.height - 54);
+      mapTooltip.style.left = x + 'px';
+      mapTooltip.style.top = y + 'px';
+    }
+
+    function hideTooltip() {
+      mapTooltip.classList.add('hidden');
+    }
+
+    async function loadGeoData(mode) {
+      if (mode === 'nasional') {
+        if (state.indoGeo) return state.indoGeo;
+        const urls = [
+          'https://cdn.jsdelivr.net/gh/superpikar/indonesia-geojson@master/indonesia-province-simple.json',
+          'https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json'
+        ];
+        for (const url of urls) {
+          try {
+            const res = await fetch(url);
+            if (res.ok) {
+              state.indoGeo = await res.json();
+              return state.indoGeo;
+            }
+          } catch (e) { /* try next */ }
+        }
+        throw new Error('Gagal memuat peta Indonesia');
+      } else {
+        if (state.worldGeo) return state.worldGeo;
+        const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+        if (!res.ok) throw new Error('Gagal memuat peta dunia');
+        const topo = await res.json();
+        state.worldGeo = topojson.feature(topo, topo.objects.countries);
+        return state.worldGeo;
+      }
+    }
+
+    function renderTop3Legend() {
+      const cfg = MAP_CONFIG[state.mapMode];
+      top3LegendEl.innerHTML = '';
+      cfg.top3.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#EAE4DA]';
+        card.innerHTML = `
+          <span class="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0" style="background:${item.color}">${item.rank}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-[#2F3632] truncate">${item.name}</div>
+            <div class="text-[11px] text-[#767E78]">Target Pasar #${item.rank}</div>
+          </div>
+        `;
+        top3LegendEl.appendChild(card);
+      });
+    }
+
+    async function renderMap() {
+      const cfg = MAP_CONFIG[state.mapMode];
+      mapModeBadge.textContent = cfg.badge;
+      mapSubtitle.textContent = cfg.subtitle;
+      renderTop3Legend();
+
+      const svg = d3.select('#marketMapSvg');
+      const width = 800;
+      const height = 500;
+      svg.attr('viewBox', `0 0 ${width} ${height}`);
+      svg.selectAll('*').remove();
+
+      mapLoadingEl.classList.remove('hidden');
+
+      try {
+        const geojson = await loadGeoData(state.mapMode);
+        mapLoadingEl.classList.add('hidden');
+
+        const projection = state.mapMode === 'nasional'
+          ? d3.geoMercator().fitExtent([[22, 22], [width - 22, height - 22]], geojson)
+          : d3.geoNaturalEarth1().fitExtent([[18, 22], [width - 18, height - 22]], geojson);
+
+        const pathGen = d3.geoPath().projection(projection);
+
+        // Arrowhead markers
+        const defs = svg.append('defs');
+        cfg.top3.forEach(dest => {
+          defs.append('marker')
+            .attr('id', `arrow-${state.mapMode}-${dest.rank}`)
+            .attr('viewBox', '0 0 10 10')
+            .attr('refX', 8)
+            .attr('refY', 5)
+            .attr('markerWidth', 6)
+            .attr('markerHeight', 6)
+            .attr('orient', 'auto-start-reverse')
+            .append('path')
+            .attr('d', 'M 0 1.5 L 9 5 L 0 8.5 z')
+            .attr('fill', dest.color);
+        });
+
+        // Draw all regions in soft pastel colors
+        const regionsGroup = svg.append('g');
+        const features = geojson.features || [];
+
+        regionsGroup.selectAll('path')
+          .data(features)
+          .join('path')
+          .attr('class', 'region-path')
+          .attr('d', pathGen)
+          .attr('fill', (d, i) => {
+            const props = d.properties || {};
+            const label = props.Propinsi || props.NAME || props.name || String(i);
+            return PASTEL_PALETTE[hashString(label) % PASTEL_PALETTE.length];
+          })
+          .on('mousemove', (event, d) => {
+            const props = d.properties || {};
+            const regionName = props.Propinsi || props.NAME || props.name || 'Wilayah';
+            const sub = state.mapMode === 'nasional' ? 'Provinsi Indonesia (Placeholder)' : 'Negara Pasar (Placeholder)';
+            showTooltip(event, regionName, sub);
+          })
+          .on('mouseleave', hideTooltip);
+
+        // Origin point: Bojonegoro
+        const originPt = projection(BOJONEGORO.coords);
+        if (originPt) {
+          // Draw curved arrows from Bojonegoro to Top 3
+          const arrowsGroup = svg.append('g');
+          cfg.top3.forEach(dest => {
+            const destPt = projection(dest.coords);
+            if (!destPt) return;
+
+            const mx = (originPt[0] + destPt[0]) / 2;
+            const my = (originPt[1] + destPt[1]) / 2 + dest.curveOffset;
+            const curvePath = `M ${originPt[0]} ${originPt[1]} Q ${mx} ${my} ${destPt[0]} ${destPt[1]}`;
+
+            // Soft glow under-stroke
+            arrowsGroup.append('path')
+              .attr('d', curvePath)
+              .attr('fill', 'none')
+              .attr('stroke', '#FFFFFF')
+              .attr('stroke-width', 5)
+              .attr('stroke-opacity', 0.65);
+
+            // Animated curved arrow
+            arrowsGroup.append('path')
+              .attr('d', curvePath)
+              .attr('class', 'flow-arrow')
+              .attr('stroke', dest.color)
+              .attr('stroke-width', 2.8)
+              .attr('marker-end', `url(#arrow-${state.mapMode}-${dest.rank})`);
+
+            // Destination rank badge
+            const badgeG = arrowsGroup.append('g')
+              .attr('transform', `translate(${destPt[0]}, ${destPt[1]})`)
+              .style('cursor', 'pointer')
+              .on('mousemove', (event) => showTooltip(event, `#${dest.rank} ${dest.name}`, 'Target Pasar Tertinggi'))
+              .on('mouseleave', hideTooltip);
+
+            badgeG.append('circle')
+              .attr('r', 11)
+              .attr('fill', dest.color)
+              .attr('stroke', '#FFFFFF')
+              .attr('stroke-width', 2);
+
+            badgeG.append('text')
+              .attr('text-anchor', 'middle')
+              .attr('dy', '0.35em')
+              .attr('fill', '#FFFFFF')
+              .attr('font-size', '11px')
+              .attr('font-weight', '700')
+              .text(dest.rank);
+          });
+
+          // Origin pin for Bojonegoro
+          const originG = svg.append('g')
+            .attr('transform', `translate(${originPt[0]}, ${originPt[1]})`)
+            .style('cursor', 'pointer')
+            .on('mousemove', (event) => showTooltip(event, 'Bojonegoro', 'Titik Asal UMKM E-Commerce'))
+            .on('mouseleave', hideTooltip);
+
+          originG.append('circle')
+            .attr('r', 8)
+            .attr('fill', '#6E8872')
+            .attr('class', 'origin-pulse');
+
+          originG.append('circle')
+            .attr('r', 6)
+            .attr('fill', '#6E8872')
+            .attr('stroke', '#FFFFFF')
+            .attr('stroke-width', 2);
+
+          const labelG = originG.append('g').attr('transform', 'translate(0, 19)');
+          labelG.append('rect')
+            .attr('x', -36)
+            .attr('y', -10)
+            .attr('width', 72)
+            .attr('height', 18)
+            .attr('rx', 9)
+            .attr('fill', '#FFFFFF')
+            .attr('stroke', '#D4E2D6')
+            .attr('stroke-width', 1);
+
+          labelG.append('text')
+            .attr('text-anchor', 'middle')
+            .attr('dy', '0.28em')
+            .attr('fill', '#2F3632')
+            .attr('font-size', '10px')
+            .attr('font-weight', '600')
+            .text('Bojonegoro');
+        }
+      } catch (err) {
+        mapLoadingEl.classList.add('hidden');
+        svg.append('text')
+          .attr('x', width / 2)
+          .attr('y', height / 2)
+          .attr('text-anchor', 'middle')
+          .attr('fill', '#767E78')
+          .attr('font-size', '14px')
+          .text('Peta tidak dapat dimuat saat offline.');
+      }
+    }
+
+    function renderProducts() {
+      const items = PRODUCT_DATA[state.prodMode];
+      const query = state.searchQuery.trim().toLowerCase();
+      prodModeBadge.textContent = state.prodMode === 'nasional' ? 'Mode: Nasional' : 'Mode: Internasional';
+
+      const filtered = query
+        ? items.filter(p => p.name.toLowerCase().includes(query))
+        : items;
+
+      productListEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        productListEl.innerHTML = '<div class="text-xs text-[#767E78] py-4 text-center">Tidak ada produk placeholder yang cocok.</div>';
+        return;
+      }
+
+      filtered.forEach((item, idx) => {
+        const rankNum = items.indexOf(item) + 1;
+        const isSelected = state.selectedProductId === item.id;
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = `product-row w-full text-left flex items-center gap-3 px-2.5 py-2 rounded-xl ${isSelected ? 'selected' : ''}`;
+        row.innerHTML = `
+          <span class="w-5 text-xs font-semibold text-[#767E78] text-center shrink-0">${rankNum}</span>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs sm:text-sm font-medium text-[#2F3632] truncate">${item.name}</span>
+              <span class="text-xs font-semibold text-[#767E78] shrink-0">${item.pct}%</span>
+            </div>
+            <div class="w-full h-2.5 bg-[#F1EDE6] rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${item.pct}%; background:${item.color};"></div>
+            </div>
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          state.selectedProductId = state.selectedProductId === item.id ? null : item.id;
+          renderProducts();
+          if (state.selectedProductId) {
+            productFeedbackEl.textContent = `Pratinjau dipilih: ${item.name} (intensitas ulasan ${item.pct}% — data placeholder prototipe).`;
+            productFeedbackEl.classList.remove('hidden');
+          } else {
+            productFeedbackEl.classList.add('hidden');
+          }
+        });
+        productListEl.appendChild(row);
+      });
+    }
+
+    function setMapMode(mode) {
+      state.mapMode = mode;
+      mapTabNasional.classList.toggle('active', mode === 'nasional');
+      mapTabNasional.setAttribute('aria-selected', mode === 'nasional');
+      mapTabInternasional.classList.toggle('active', mode === 'internasional');
+      mapTabInternasional.setAttribute('aria-selected', mode === 'internasional');
+      renderMap();
+    }
+
+    function setProdMode(mode) {
+      state.prodMode = mode;
+      state.selectedProductId = null;
+      productFeedbackEl.classList.add('hidden');
+      prodTabNasional.classList.toggle('active', mode === 'nasional');
+      prodTabNasional.setAttribute('aria-selected', mode === 'nasional');
+      prodTabInternasional.classList.toggle('active', mode === 'internasional');
+      prodTabInternasional.setAttribute('aria-selected', mode === 'internasional');
+      renderProducts();
+    }
+
+    mapTabNasional.addEventListener('click', () => setMapMode('nasional'));
+    mapTabInternasional.addEventListener('click', () => setMapMode('internasional'));
+    prodTabNasional.addEventListener('click', () => setProdMode('nasional'));
+    prodTabInternasional.addEventListener('click', () => setProdMode('internasional'));
+
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderProducts();
+    });
+
+    // Initial render
+    renderMap();
+    renderProducts();
+  </script>
+</body>
+</html>
